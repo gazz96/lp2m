@@ -62,94 +62,24 @@
                 </div>
               </div>
 
-              <!-- STEP 1: Artikel / Jurnal (repeater — boleh lebih dari satu) -->
+              <!-- STEP 1: Artikel / Jurnal -->
               <div v-else-if="step === 1">
                 <h2 class="rw-title">Artikel / Jurnal</h2>
                 <p class="rw-sub">Boleh mengisi lebih dari satu artikel. Kolom bertanda <span style="color:var(--rust)">*</span> wajib diisi.</p>
-
-                <div v-for="(item, i) in form.artikel" :key="i" class="rw-item">
-                  <div class="rw-item-head">
-                    <strong>Artikel {{ i + 1 }}</strong>
-                    <button v-if="form.artikel.length > 1" type="button" class="rw-item-remove" @click="removeArtikel(i)">✕ Hapus</button>
-                  </div>
-
-                  <div class="form-grid">
-                    <TextField
-                      :id="`rw-judul-artikel-${i}`"
-                      v-model="item.judul"
-                      label="Judul Artikel"
-                      placeholder="Judul lengkap artikel"
-                      full
-                      required
-                      :error="stepErrors[`artikel.${i}.judul`]"
-                      :invalid="!!stepErrors[`artikel.${i}.judul`]"
-                    />
-                    <TextField
-                      :id="`rw-url-artikel-${i}`"
-                      v-model="item.url"
-                      type="url"
-                      label="URL Artikel"
-                      placeholder="https://doi.org/..."
-                      full
-                      required
-                      :error="stepErrors[`artikel.${i}.url`]"
-                      :invalid="!!stepErrors[`artikel.${i}.url`]"
-                    />
-                    <div class="full">
-                      <label class="chiplabel">Kategori Jurnal <span style="color:var(--rust)">*</span></label>
-                      <ChipSelect
-                        v-model="item.kategori_jurnal_id"
-                        :options="catOptions('kategori_jurnal')"
-                        label="Kategori Jurnal"
-                        add-placeholder="Kategori tidak ada? Ketik nama baru…"
-                        required
-                        :error="stepErrors[`artikel.${i}.kategori_jurnal_id`]"
-                        :invalid="!!stepErrors[`artikel.${i}.kategori_jurnal_id`]"
-                        @create="(name) => createArtikelCategory(i, name)"
-                        @update:modelValue="(v) => { if (v !== '') item.kategori_jurnal_new = '' }"
-                      />
-                      <p v-if="item.kategori_jurnal_new" class="rw-chip-new">Kategori baru: <strong>{{ item.kategori_jurnal_new }}</strong></p>
-                    </div>
-                    <FileField
-                      :id="`rw-file-artikel-${i}`"
-                      label="File Artikel"
-                      hint="PDF, maks 5 file, 10 MB per file."
-                      accept=".pdf,application/pdf"
-                      multiple
-                      full
-                      required
-                      :error="stepErrors[`artikel.${i}.file_artikel`]"
-                      :invalid="!!stepErrors[`artikel.${i}.file_artikel`]"
-                      @change="(e) => onArtikelFiles(e, i, 'file_artikel', 5, 'pdf')"
-                    />
-                    <FileField
-                      :id="`rw-file-proposal-${i}`"
-                      label="File Proposal Penelitian dari Artikel"
-                      hint="PDF, sampai 5 file, 10 MB per file."
-                      accept=".pdf,application/pdf"
-                      multiple
-                      full
-                      required
-                      :error="stepErrors[`artikel.${i}.file_proposal_artikel`]"
-                      :invalid="!!stepErrors[`artikel.${i}.file_proposal_artikel`]"
-                      @change="(e) => onArtikelFiles(e, i, 'file_proposal_artikel', 5, 'pdf')"
-                    />
-                    <FileField
-                      :id="`rw-bukti-bayar-${i}`"
-                      label="Bukti Bayar (jika bayar)"
-                      hint="PDF/gambar, maks 10 MB (opsional)."
-                      accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                      full
-                      :error="stepErrors[`artikel.${i}.bukti_bayar`]"
-                      :invalid="!!stepErrors[`artikel.${i}.bukti_bayar`]"
-                      @change="(e) => onArtikelSingle(e, i, 'bukti_bayar', 'any')"
-                    />
-                  </div>
-                </div>
-
-                <button type="button" class="btn btn-outline rw-add-item" :disabled="form.artikel.length >= limits.maxArtikel" @click="addArtikel">
-                  + Tambah Artikel
-                </button>
+                <RewardRepeatList
+                  section-key="artikel"
+                  title="Artikel"
+                  :items="form.artikel"
+                  :fields="FIELDS.artikel"
+                  :errors="stepErrors"
+                  :chip-options="chipOptions"
+                  :max-items="limits.maxArtikel"
+                  @add="addRow('artikel')"
+                  @remove="(i: number) => removeRow('artikel', i)"
+                  @update-field="(p) => onUpdateField('artikel', p)"
+                  @chip-create="(p) => onCreateChip('artikel', p)"
+                  @file="(p) => onRowFile('artikel', p)"
+                />
                 <p class="rw-item-hint">
                   Maksimal {{ limits.maxArtikel }} artikel per pengajuan · total berkas terpilih:
                   {{ totalFilesCount }} / {{ limits.maxTotalFiles }}
@@ -160,79 +90,69 @@
               <!-- STEP 2: Buku -->
               <div v-else-if="step === 2">
                 <h2 class="rw-title">Buku</h2>
-                <p class="rw-sub">Lengkapi data buku Anda. Kolom bertanda <span style="color:var(--rust)">*</span> wajib diisi.</p>
-                <div class="form-grid">
-                  <TextField id="rw-judul-buku" v-model="form.judul_buku" label="Judul Buku" placeholder="Judul lengkap buku" full required :error="stepErrors.judul_buku" :invalid="!!stepErrors.judul_buku" />
-                  <TextField id="rw-url-buku" v-model="form.url_buku" type="url" label="URL Buku" placeholder="https://..." full required :error="stepErrors.url_buku" :invalid="!!stepErrors.url_buku" />
-                  <div class="full">
-                    <label class="chiplabel">Kategori Buku <span style="color:var(--rust)">*</span></label>
-                    <ChipSelect
-                      v-model="form.kategori_buku_id"
-                      :options="catOptions('kategori_buku')"
-                      label="Kategori Buku"
-                      add-placeholder="Kategori tidak ada? Ketik nama baru…"
-                      required
-                      :error="stepErrors.kategori_buku_id"
-                      :invalid="!!stepErrors.kategori_buku_id"
-                      @create="(name) => createCategory('kategori_buku', name)"
-                      @update:modelValue="(v) => { if (v !== '') clearNewCategory('kategori_buku') }"
-                    />
-                  </div>
-                  <FileField id="rw-cover" label="Cover Depan Buku" hint="1 file PDF, maks 10 MB." accept=".pdf,application/pdf" full required :error="stepErrors.cover_depan_buku" :invalid="!!stepErrors.cover_depan_buku" @change="(e) => onSingle(e, 'cover_depan_buku', 'pdf')" />
-                  <FileField id="rw-isbn" label="Halaman ISBN" hint="1 file PDF/gambar, maks 10 MB." accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" full required :error="stepErrors.halaman_isbn" :invalid="!!stepErrors.halaman_isbn" @change="(e) => onSingle(e, 'halaman_isbn', 'any')" />
-                  <FileField id="rw-bayar-buku" label="Bukti Bayar Biaya Penerbitan Buku" hint="PDF/gambar, maks 10 MB (opsional)." accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" full :error="stepErrors.bukti_bayar_buku" :invalid="!!stepErrors.bukti_bayar_buku" @change="(e) => onSingle(e, 'bukti_bayar_buku', 'any')" />
-                </div>
+                <p class="rw-sub">Boleh mengisi lebih dari satu buku. Kolom bertanda <span style="color:var(--rust)">*</span> wajib diisi.</p>
+                <RewardRepeatList
+                  section-key="buku"
+                  title="Buku"
+                  :items="form.buku"
+                  :fields="FIELDS.buku"
+                  :errors="stepErrors"
+                  :chip-options="chipOptions"
+                  :max-items="limits.maxArtikel"
+                  @add="addRow('buku')"
+                  @remove="(i: number) => removeRow('buku', i)"
+                  @update-field="(p) => onUpdateField('buku', p)"
+                  @chip-create="(p) => onCreateChip('buku', p)"
+                  @file="(p) => onRowFile('buku', p)"
+                />
+                <p class="rw-item-hint">Maksimal {{ limits.maxArtikel }} buku per pengajuan.</p>
+                <div v-if="stepErrors.buku" class="rw-error">{{ stepErrors.buku }}</div>
               </div>
 
               <!-- STEP 3: HAKI -->
               <div v-else-if="step === 3">
                 <h2 class="rw-title">HAKI</h2>
-                <p class="rw-sub">Lengkapi data HAKI Anda. Kolom bertanda <span style="color:var(--rust)">*</span> wajib diisi.</p>
-                <div class="form-grid">
-                  <TextField id="rw-judul-haki" v-model="form.judul_haki" label="Judul HAKI (lengkap)" placeholder="Tulis judul pada HAKI secara lengkap" full required :error="stepErrors.judul_haki" :invalid="!!stepErrors.judul_haki" />
-                  <TextField id="rw-no-haki" v-model="form.nomor_dokumen_haki" label="Nomor Dokumen / Sertifikat HAKI" placeholder="EC00xxxxxxxx" full required :error="stepErrors.nomor_dokumen_haki" :invalid="!!stepErrors.nomor_dokumen_haki" />
-                  <div class="full">
-                    <label class="chiplabel">Kategori HAKI <span style="color:var(--rust)">*</span></label>
-                    <ChipSelect
-                      v-model="form.kategori_haki_id"
-                      :options="catOptions('kategori_haki')"
-                      label="Kategori HAKI"
-                      add-placeholder="Kategori tidak ada? Ketik nama baru…"
-                      required
-                      :error="stepErrors.kategori_haki_id"
-                      :invalid="!!stepErrors.kategori_haki_id"
-                      @create="(name) => createCategory('kategori_haki', name)"
-                      @update:modelValue="(v) => { if (v !== '') clearNewCategory('kategori_haki') }"
-                    />
-                  </div>
-                  <FileField id="rw-sert-haki" label="Sertifikat HAKI" hint="PDF/gambar, maks 10 MB." accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" full required :error="stepErrors.sertifikat_haki" :invalid="!!stepErrors.sertifikat_haki" @change="(e) => onSingle(e, 'sertifikat_haki', 'any')" />
-                  <FileField id="rw-bayar-haki" label="Bukti Pembayaran Biaya Penerbitan HAKI" hint="PDF/gambar, maks 10 MB (opsional)." accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" full :error="stepErrors.bukti_bayar_haki" :invalid="!!stepErrors.bukti_bayar_haki" @change="(e) => onSingle(e, 'bukti_bayar_haki', 'any')" />
-                </div>
+                <p class="rw-sub">Boleh mengisi lebih dari satu HAKI. Kolom bertanda <span style="color:var(--rust)">*</span> wajib diisi.</p>
+                <RewardRepeatList
+                  section-key="haki"
+                  title="HAKI"
+                  :items="form.haki"
+                  :fields="FIELDS.haki"
+                  :errors="stepErrors"
+                  :chip-options="chipOptions"
+                  :max-items="limits.maxArtikel"
+                  @add="addRow('haki')"
+                  @remove="(i: number) => removeRow('haki', i)"
+                  @update-field="(p) => onUpdateField('haki', p)"
+                  @chip-create="(p) => onCreateChip('haki', p)"
+                  @file="(p) => onRowFile('haki', p)"
+                />
+                <p class="rw-item-hint">Maksimal {{ limits.maxArtikel }} HAKI per pengajuan.</p>
+                <div v-if="stepErrors.haki" class="rw-error">{{ stepErrors.haki }}</div>
               </div>
 
               <!-- STEP 4: Seminar -->
               <div v-else-if="step === 4">
                 <h2 class="rw-title">Seminar</h2>
-                <p class="rw-sub">Opsional. Isi bila Anda memiliki riwayat sebagai pemateri seminar.</p>
-                <div class="form-grid">
-                  <TextField id="rw-penyelenggara" v-model="form.penyelenggara_seminar" label="Penyelenggara Seminar" placeholder="Nama penyelenggara" full :error="stepErrors.penyelenggara_seminar" :invalid="!!stepErrors.penyelenggara_seminar" />
-                  <TextField id="rw-judul-paper" v-model="form.judul_paper_seminar" label="Judul Paper Seminar" placeholder="Judul paper/makalah" full :error="stepErrors.judul_paper_seminar" :invalid="!!stepErrors.judul_paper_seminar" />
-                  <div class="full">
-                    <label class="chiplabel">Kategori Seminar</label>
-                    <ChipSelect
-                      v-model="form.kategori_seminar_id"
-                      :options="catOptions('kategori_seminar')"
-                      label="Kategori Seminar"
-                      add-placeholder="Kategori tidak ada? Ketik nama baru…"
-                      :error="stepErrors.kategori_seminar_id"
-                      :invalid="!!stepErrors.kategori_seminar_id"
-                      @create="(name) => createCategory('kategori_seminar', name)"
-                      @update:modelValue="(v) => { if (v !== '') clearNewCategory('kategori_seminar') }"
-                    />
-                  </div>
-                  <FileField id="rw-sert-pemateri" label="Sertifikat sebagai Pemateri Seminar" hint="PDF/gambar, maks 10 MB." accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" full :error="stepErrors.sertifikat_pemateri" :invalid="!!stepErrors.sertifikat_pemateri" @change="(e) => onSingle(e, 'sertifikat_pemateri', 'any')" />
-                  <FileField id="rw-dokumentasi" label="Dokumentasi Seminar" hint="PDF/gambar, maks 10 MB." accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" full :error="stepErrors.dokumentasi_seminar" :invalid="!!stepErrors.dokumentasi_seminar" @change="(e) => onSingle(e, 'dokumentasi_seminar', 'any')" />
-                </div>
+                <p class="rw-sub">Opsional. Isi bila Anda memiliki riwayat sebagai pemateri seminar — boleh lebih dari satu.</p>
+                <RewardRepeatList
+                  section-key="seminar"
+                  title="Seminar"
+                  :items="form.seminar"
+                  :fields="FIELDS.seminar"
+                  :errors="stepErrors"
+                  :chip-options="chipOptions"
+                  :max-items="limits.maxArtikel"
+                  allow-empty
+                  @add="addRow('seminar')"
+                  @remove="(i: number) => removeRow('seminar', i)"
+                  @update-field="(p) => onUpdateField('seminar', p)"
+                  @chip-create="(p) => onCreateChip('seminar', p)"
+                  @file="(p) => onRowFile('seminar', p)"
+                />
+                <p v-if="!form.seminar.length" class="rw-item-hint">Belum ada seminar. Klik "+ Tambah Seminar" bila ada.</p>
+                <p v-else class="rw-item-hint">Maksimal {{ limits.maxArtikel }} seminar per pengajuan.</p>
+                <div v-if="stepErrors.seminar" class="rw-error">{{ stepErrors.seminar }}</div>
               </div>
 
               <!-- STEP 5: Review -->
@@ -243,39 +163,12 @@
                   <div><dt>Nama Dosen</dt><dd>{{ form.nama_dosen || '—' }}</dd></div>
                   <div><dt>No. WhatsApp</dt><dd>{{ form.no_whatsapp || '—' }}</dd></div>
 
-                  <div class="rw-review-sec">Artikel / Jurnal ({{ form.artikel.length }})</div>
-                  <div v-for="(item, i) in form.artikel" :key="`rev-artikel-${i}`" class="rw-review-item">
-                    <div class="rw-review-item-head">Artikel {{ i + 1 }}</div>
-                    <div><dt>Judul Artikel</dt><dd>{{ item.judul || '—' }}</dd></div>
-                    <div><dt>URL</dt><dd>{{ item.url || '—' }}</dd></div>
-                    <div><dt>Kategori</dt><dd>{{ item.kategori_jurnal_new || catName('kategori_jurnal', item.kategori_jurnal_id) }}</dd></div>
-                    <div><dt>File Artikel</dt><dd>{{ item.file_artikel.length }} file</dd></div>
-                    <div><dt>File Proposal</dt><dd>{{ item.file_proposal_artikel.length }} file</dd></div>
-                    <div v-if="item.bukti_bayar"><dt>Bukti Bayar</dt><dd>{{ item.bukti_bayar.name }}</dd></div>
-                  </div>
-
-                  <div class="rw-review-sec">Buku</div>
-                  <div><dt>Judul Buku</dt><dd>{{ form.judul_buku || '—' }}</dd></div>
-                  <div><dt>URL</dt><dd>{{ form.url_buku || '—' }}</dd></div>
-                  <div><dt>Kategori</dt><dd>{{ pendingCatLabel('kategori_buku') || catName('kategori_buku', form.kategori_buku_id) }}</dd></div>
-                  <div><dt>Cover</dt><dd>{{ form.cover_depan_buku ? form.cover_depan_buku.name : '—' }}</dd></div>
-                  <div><dt>Halaman ISBN</dt><dd>{{ form.halaman_isbn ? form.halaman_isbn.name : '—' }}</dd></div>
-                  <div v-if="form.bukti_bayar_buku"><dt>Bukti Bayar</dt><dd>{{ form.bukti_bayar_buku.name }}</dd></div>
-
-                  <div class="rw-review-sec">HAKI</div>
-                  <div><dt>Judul HAKI</dt><dd>{{ form.judul_haki || '—' }}</dd></div>
-                  <div><dt>No. Dokumen</dt><dd>{{ form.nomor_dokumen_haki || '—' }}</dd></div>
-                  <div><dt>Kategori</dt><dd>{{ pendingCatLabel('kategori_haki') || catName('kategori_haki', form.kategori_haki_id) }}</dd></div>
-                  <div><dt>Sertifikat</dt><dd>{{ form.sertifikat_haki ? form.sertifikat_haki.name : '—' }}</dd></div>
-                  <div v-if="form.bukti_bayar_haki"><dt>Bukti Bayar HAKI</dt><dd>{{ form.bukti_bayar_haki.name }}</dd></div>
-
-                  <template v-if="hasSeminar">
-                    <div class="rw-review-sec">Seminar</div>
-                    <div v-if="form.penyelenggara_seminar"><dt>Penyelenggara</dt><dd>{{ form.penyelenggara_seminar }}</dd></div>
-                    <div v-if="form.judul_paper_seminar"><dt>Judul Paper</dt><dd>{{ form.judul_paper_seminar }}</dd></div>
-                    <div v-if="form.kategori_seminar_id !== '' || form.kategori_seminar_new"><dt>Kategori</dt><dd>{{ pendingCatLabel('kategori_seminar') || catName('kategori_seminar', form.kategori_seminar_id) }}</dd></div>
-                    <div v-if="form.sertifikat_pemateri"><dt>Sertifikat</dt><dd>{{ form.sertifikat_pemateri.name }}</dd></div>
-                    <div v-if="form.dokumentasi_seminar"><dt>Dokumentasi</dt><dd>{{ form.dokumentasi_seminar.name }}</dd></div>
+                  <template v-for="s in reviewSections" :key="`rev-${s.key}`">
+                    <div v-if="s.rows.length" class="rw-review-sec">{{ s.label }} ({{ s.rows.length }})</div>
+                    <div v-for="(row, i) in s.rows" :key="`rev-${s.key}-${i}`" class="rw-review-item">
+                      <div class="rw-review-item-head">{{ s.title }} {{ i + 1 }}</div>
+                      <div v-for="r in row" :key="r.label"><dt>{{ r.label }}</dt><dd>{{ r.value }}</dd></div>
+                    </div>
                   </template>
                 </dl>
                 <div v-if="submitError" class="rw-error">{{ submitError }}</div>
@@ -307,70 +200,96 @@ import TopBar from '@/components/TopBar.vue'
 import SiteNav from '@/components/SiteNav.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import TextField from '@/components/TextField.vue'
-import FileField from '@/components/FileField.vue'
-import ChipSelect from '@/components/ChipSelect.vue'
+import RewardRepeatList from '@/components/RewardRepeatList.vue'
+import type { RewardField } from '@/components/RewardRepeatList.vue'
+import type { ChipOption } from '@/components/ChipSelect.vue'
 
 const base = SITE.apiBase.replace('/wp/v2', '')
 
 const stepLabels = ['Data Diri', 'Artikel / Jurnal', 'Buku', 'HAKI', 'Seminar', 'Review']
 const step = ref(0)
 
-/** Batas artikel per pengajuan (default; nilai server menimpa lewat /categories). */
-const MAX_ARTIKEL_DEFAULT = 10
+/** Batas artikel/buku/HAKI/seminar per pengajuan (default; server menimpa). */
+const MAX_ITEMS_DEFAULT = 10
 
-/** Batas dari server: jumlah artikel & total berkas per kiriman. */
+/** Batas dari server: jumlah baris & total berkas per kiriman. */
 const limits = reactive({
-  maxArtikel: MAX_ARTIKEL_DEFAULT,
+  maxArtikel: MAX_ITEMS_DEFAULT,
   maxTotalFiles: 20,
 })
 
-interface ArtikelItem {
-  judul: string
-  url: string
-  kategori_jurnal_id: number | ''
-  kategori_jurnal_new: string
-  file_artikel: File[]
-  file_proposal_artikel: File[]
-  bukti_bayar: File | null
+type SectionKey = 'artikel' | 'buku' | 'haki' | 'seminar'
+
+/** Metadata seksi: label, judul kartu, wajib/tidak, dan taxonomy kategori. */
+const SECTIONS: Record<SectionKey, { label: string; title: string; required: boolean; tax: string }> = {
+  artikel: { label: 'Artikel / Jurnal', title: 'Artikel', required: true, tax: 'kategori_jurnal' },
+  buku: { label: 'Buku', title: 'Buku', required: true, tax: 'kategori_buku' },
+  haki: { label: 'HAKI', title: 'HAKI', required: true, tax: 'kategori_haki' },
+  seminar: { label: 'Seminar', title: 'Seminar', required: false, tax: 'kategori_seminar' },
 }
 
-function blankArtikel(): ArtikelItem {
-  return {
-    judul: '',
-    url: '',
-    kategori_jurnal_id: '',
-    kategori_jurnal_new: '',
-    file_artikel: [],
-    file_proposal_artikel: [],
-    bukti_bayar: null,
+const SECTION_KEYS: SectionKey[] = ['artikel', 'buku', 'haki', 'seminar']
+
+const PDF_ACCEPT = '.pdf,application/pdf'
+const IMAGE_ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png'
+
+/** Definisi field tiap seksi (dipakai render + validasi + FormData). */
+const FIELDS: Record<SectionKey, RewardField[]> = {
+  artikel: [
+    { key: 'judul', label: 'Judul Artikel', type: 'text', placeholder: 'Judul lengkap artikel', required: true },
+    { key: 'url', label: 'URL Artikel', type: 'url', placeholder: 'https://doi.org/...', required: true },
+    { key: 'kategori_jurnal_id', label: 'Kategori Jurnal', type: 'chip', tax: 'kategori_jurnal', required: true },
+    { key: 'file_artikel', label: 'File Artikel', type: 'file', multiple: true, maxFiles: 5, kind: 'pdf', accept: PDF_ACCEPT, hint: 'PDF, maks 5 file, 10 MB per file.', required: true, slot: 'artikel' },
+    { key: 'file_proposal_artikel', label: 'File Proposal Penelitian dari Artikel', type: 'file', multiple: true, maxFiles: 5, kind: 'pdf', accept: PDF_ACCEPT, hint: 'PDF, sampai 5 file, 10 MB per file.', required: true, slot: 'proposal' },
+    { key: 'bukti_bayar', label: 'Bukti Bayar (jika bayar)', type: 'file', kind: 'any', accept: IMAGE_ACCEPT, hint: 'PDF/gambar, maks 10 MB (opsional).', slot: 'bukti' },
+  ],
+  buku: [
+    { key: 'judul', label: 'Judul Buku', type: 'text', placeholder: 'Judul lengkap buku', required: true },
+    { key: 'url', label: 'URL Buku', type: 'url', placeholder: 'https://...', required: true },
+    { key: 'kategori_buku_id', label: 'Kategori Buku', type: 'chip', tax: 'kategori_buku', required: true },
+    { key: 'cover_depan_buku', label: 'Cover Depan Buku', type: 'file', kind: 'pdf', accept: PDF_ACCEPT, hint: '1 file PDF, maks 10 MB.', required: true, slot: 'cover' },
+    { key: 'halaman_isbn', label: 'Halaman ISBN', type: 'file', kind: 'any', accept: IMAGE_ACCEPT, hint: '1 file PDF/gambar, maks 10 MB.', required: true, slot: 'isbn' },
+    { key: 'bukti_bayar_buku', label: 'Bukti Bayar Biaya Penerbitan Buku', type: 'file', kind: 'any', accept: IMAGE_ACCEPT, hint: 'PDF/gambar, maks 10 MB (opsional).', slot: 'bukti' },
+  ],
+  haki: [
+    { key: 'judul', label: 'Judul HAKI (lengkap)', type: 'text', placeholder: 'Tulis judul pada HAKI secara lengkap', required: true },
+    { key: 'nomor_dokumen', label: 'Nomor Dokumen / Sertifikat HAKI', type: 'text', placeholder: 'EC00xxxxxxxx', required: true },
+    { key: 'kategori_haki_id', label: 'Kategori HAKI', type: 'chip', tax: 'kategori_haki', required: true },
+    { key: 'sertifikat_haki', label: 'Sertifikat HAKI', type: 'file', kind: 'any', accept: IMAGE_ACCEPT, hint: 'PDF/gambar, maks 10 MB.', required: true, slot: 'sertifikat' },
+    { key: 'bukti_bayar_haki', label: 'Bukti Pembayaran Biaya Penerbitan HAKI', type: 'file', kind: 'any', accept: IMAGE_ACCEPT, hint: 'PDF/gambar, maks 10 MB (opsional).', slot: 'bukti' },
+  ],
+  seminar: [
+    { key: 'penyelenggara', label: 'Penyelenggara Seminar', type: 'text', placeholder: 'Nama penyelenggara' },
+    { key: 'judul_paper', label: 'Judul Paper Seminar', type: 'text', placeholder: 'Judul paper/makalah' },
+    { key: 'kategori_seminar_id', label: 'Kategori Seminar', type: 'chip', tax: 'kategori_seminar' },
+    { key: 'sertifikat_pemateri', label: 'Sertifikat sebagai Pemateri Seminar', type: 'file', kind: 'any', accept: IMAGE_ACCEPT, hint: 'PDF/gambar, maks 10 MB.', slot: 'sertifikat' },
+    { key: 'dokumentasi_seminar', label: 'Dokumentasi Seminar', type: 'file', kind: 'any', accept: IMAGE_ACCEPT, hint: 'PDF/gambar, maks 10 MB.', slot: 'dokumentasi' },
+  ],
+}
+
+/** Satu baris kosong sesuai definisi field seksi. */
+function blankRow(section: SectionKey): Record<string, any> {
+  const row: Record<string, any> = {}
+  for (const f of FIELDS[section]) {
+    if (f.type === 'chip') {
+      row[f.key] = ''
+      row[`${f.tax}_new`] = ''
+    } else if (f.type === 'file') {
+      row[f.key] = f.multiple ? [] : null
+    } else {
+      row[f.key] = ''
+    }
   }
+  return row
 }
 
 const form = reactive({
   nama_dosen: '',
   no_whatsapp: '',
-  // Artikel / Jurnal — repeater (boleh lebih dari satu).
-  artikel: [blankArtikel()] as ArtikelItem[],
-  judul_buku: '',
-  url_buku: '',
-  kategori_buku_id: '' as number | '',
-  kategori_buku_new: '',
-  judul_haki: '',
-  nomor_dokumen_haki: '',
-  kategori_haki_id: '' as number | '',
-  kategori_haki_new: '',
-  penyelenggara_seminar: '',
-  judul_paper_seminar: '',
-  kategori_seminar_id: '' as number | '',
-  kategori_seminar_new: '',
-  // files
-  cover_depan_buku: null as File | null,
-  halaman_isbn: null as File | null,
-  bukti_bayar_buku: null as File | null,
-  sertifikat_haki: null as File | null,
-  bukti_bayar_haki: null as File | null,
-  sertifikat_pemateri: null as File | null,
-  dokumentasi_seminar: null as File | null,
+  artikel: [blankRow('artikel')],
+  buku: [blankRow('buku')],
+  haki: [blankRow('haki')],
+  seminar: [] as Record<string, any>[],
 })
 
 const stepErrors = reactive<Record<string, string>>({})
@@ -382,27 +301,19 @@ const periodOpen = ref(true)
 const periodMsg = ref('')
 const periodLoading = ref(true)
 
-const hasSeminar = computed(() => !!(form.penyelenggara_seminar || form.judul_paper_seminar || form.kategori_seminar_id !== '' || form.sertifikat_pemateri || form.dokumentasi_seminar))
-
-/**
- * Total berkas yang akan dikirim (artikel per baris + berkas bagian lain).
- * Dibatasi `max_file_uploads` PHP — berkas di atas batas itu dibuang server.
- */
+/** Total berkas yang akan dikirim, dibatasi `max_file_uploads` server. */
 const totalFilesCount = computed(() => {
-  const artikelFiles = form.artikel.reduce(
-    (n, it) => n + it.file_artikel.length + it.file_proposal_artikel.length + (it.bukti_bayar ? 1 : 0),
-    0,
-  )
-  const otherFiles = [
-    form.cover_depan_buku,
-    form.halaman_isbn,
-    form.bukti_bayar_buku,
-    form.sertifikat_haki,
-    form.bukti_bayar_haki,
-    form.sertifikat_pemateri,
-    form.dokumentasi_seminar,
-  ].filter(Boolean).length
-  return artikelFiles + otherFiles
+  let total = 0
+  for (const section of SECTION_KEYS) {
+    for (const row of form[section] as Record<string, any>[]) {
+      for (const f of FIELDS[section]) {
+        if (f.type !== 'file') continue
+        const v = row[f.key]
+        total += Array.isArray(v) ? v.length : (v ? 1 : 0)
+      }
+    }
+  }
+  return total
 })
 
 // ── Kategori dinamis dari taxonomy ──
@@ -413,48 +324,112 @@ const categories = reactive<Record<string, { id: number; name: string; slug: str
   kategori_seminar: [],
 })
 
-function catOptions(tax: string) {
+function catOptions(tax: string): ChipOption[] {
   return (categories[tax] || []).map((t) => ({ label: t.name, value: t.id }))
 }
-function catName(tax: string, id: number | '') {
+function catName(tax: string, id: number | ''): string {
   if (id === '') return '—'
   const t = (categories[tax] || []).find((x) => x.id === id)
   return t ? t.name : '—'
 }
 
-// ── Kategori manual (chips + input baru) ──
-// Nama baru TIDAK dibuat dari frontend (tidak ada endpoint publik create-term);
-// dikirim sebagai kategori_<tax>_new dan backend yang membuat term-nya saat submit.
-function createCategory(tax: string, name: string) {
-  ;(form as any)[tax + '_new'] = name
-  stepErrors[tax + '_id'] = ''
-}
-function clearNewCategory(tax: string) {
-  ;(form as any)[tax + '_new'] = ''
-}
-function pendingCatLabel(tax: string) {
-  return (form as any)[tax + '_new'] || ''
+const chipOptions = computed<Record<string, ChipOption[]>>(() => ({
+  kategori_jurnal: catOptions('kategori_jurnal'),
+  kategori_buku: catOptions('kategori_buku'),
+  kategori_haki: catOptions('kategori_haki'),
+  kategori_seminar: catOptions('kategori_seminar'),
+}))
+
+// ── Baris repeater ──
+function addRow(section: SectionKey) {
+  if (form[section].length >= limits.maxArtikel) return
+  form[section].push(blankRow(section))
 }
 
-// ── Artikel / Jurnal repeater ──
-function addArtikel() {
-  if (form.artikel.length >= limits.maxArtikel) return
-  form.artikel.push(blankArtikel())
+function removeRow(section: SectionKey, index: number) {
+  const meta = SECTIONS[section]
+  if (!meta.required && form[section].length <= 1) {
+    form[section].splice(index, 1)
+  } else if (form[section].length > 1) {
+    form[section].splice(index, 1)
+  } else {
+    return
+  }
+  clearSectionErrors(section)
 }
-function removeArtikel(index: number) {
-  if (form.artikel.length <= 1) return
-  form.artikel.splice(index, 1)
-  // Hapus error baris yang sudah tidak ada.
-  Object.keys(stepErrors)
-    .filter((k) => k.startsWith('artikel.'))
-    .forEach((k) => delete stepErrors[k])
+
+function onUpdateField(section: SectionKey, payload: { index: number; key: string; value: any }) {
+  const row = form[section][payload.index]
+  if (!row) return
+  row[payload.key] = payload.value
+  // Memilih chip membatalkan nama kategori manual baris itu.
+  if (payload.value !== '' && /_id$/.test(payload.key)) {
+    row[payload.key.replace(/_id$/, '_new')] = ''
+  }
 }
-function createArtikelCategory(index: number, name: string) {
-  const item = form.artikel[index]
-  if (!item) return
-  item.kategori_jurnal_new = name
-  item.kategori_jurnal_id = ''
-  stepErrors[`artikel.${index}.kategori_jurnal_id`] = ''
+
+function onCreateChip(section: SectionKey, payload: { index: number; tax: string; name: string }) {
+  const row = form[section][payload.index]
+  if (!row) return
+  row[`${payload.tax}_new`] = payload.name
+  row[`${payload.tax}_id`] = ''
+  delete stepErrors[`${section}.${payload.index}.${payload.tax}_id`]
+}
+
+function validateFile(file: File, kind: 'pdf' | 'any', label: string): string {
+  if (file.size > 10 * 1024 * 1024) return `${label} maksimal 10 MB.`
+  if (kind === 'pdf') {
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return `${label} harus PDF.`
+  } else {
+    const ok = file.type.startsWith('image/') || file.type === 'application/pdf'
+    if (!ok) return `${label} harus PDF atau gambar (JPG/PNG).`
+  }
+  return ''
+}
+
+function onRowFile(section: SectionKey, payload: { index: number; key: string; event: Event }) {
+  const row = form[section][payload.index]
+  if (!row) return
+  const field = FIELDS[section].find((f) => f.key === payload.key)
+  if (!field) return
+
+  const input = payload.event.target as HTMLInputElement
+  const files = Array.from(input.files || [])
+  const errKey = `${section}.${payload.index}.${payload.key}`
+
+  if (field.multiple) {
+    const max = field.maxFiles ?? 5
+    if (files.length > max) {
+      stepErrors[errKey] = `Maksimal ${max} file.`
+      input.value = ''
+      return
+    }
+    for (const f of files) {
+      const err = validateFile(f, field.kind ?? 'any', field.label)
+      if (err) {
+        stepErrors[errKey] = err
+        input.value = ''
+        return
+      }
+    }
+    stepErrors[errKey] = ''
+    row[payload.key] = files
+    return
+  }
+
+  const file = files[0] || null
+  if (!file) {
+    row[payload.key] = null
+    return
+  }
+  const err = validateFile(file, field.kind ?? 'any', field.label)
+  if (err) {
+    stepErrors[errKey] = err
+    input.value = ''
+    return
+  }
+  stepErrors[errKey] = ''
+  row[payload.key] = file
 }
 
 async function loadCategories() {
@@ -468,8 +443,8 @@ async function loadCategories() {
     }
     // Batas dari server (max_file_uploads PHP membatasi total berkas per kiriman).
     if (data?.limits) {
-      const maxArtikel = Number(data.limits.max_artikel)
-      if (Number.isFinite(maxArtikel) && maxArtikel > 0) limits.maxArtikel = maxArtikel
+      const maxItems = Number(data.limits.max_artikel)
+      if (Number.isFinite(maxItems) && maxItems > 0) limits.maxArtikel = maxItems
       const maxTotal = Number(data.limits.max_total_files)
       if (Number.isFinite(maxTotal) && maxTotal > 0) limits.maxTotalFiles = maxTotal
     }
@@ -482,8 +457,6 @@ async function loadCategories() {
 onMounted(() => { loadCategories(); loadPeriod(); loadPengumuman() })
 
 // ── File pengumuman (Settings → Dokumen) ──
-// Diatur admin di LP2M → Settings → Dokumen (dok_pengumuman_id). Tombol hanya
-// tampil kalau file sudah diunggah.
 const pengumumanUrl = ref('')
 async function loadPengumuman() {
   try {
@@ -510,83 +483,16 @@ async function loadPeriod() {
   }
 }
 
-// ── File handling ──
-function validateFile(file: File, kind: 'pdf' | 'any', label: string): string {
-  if (file.size > 10 * 1024 * 1024) return `${label} maksimal 10 MB.`
-  if (kind === 'pdf') {
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return `${label} harus PDF.`
-  } else {
-    const ok = file.type.startsWith('image/') || file.type === 'application/pdf'
-    if (!ok) return `${label} harus PDF atau gambar (JPG/PNG).`
-  }
-  return ''
-}
-
-function onArtikelFiles(e: Event, index: number, key: 'file_artikel' | 'file_proposal_artikel', max: number, kind: 'pdf' | 'any') {
-  const item = form.artikel[index]
-  if (!item) return
-  const input = e.target as HTMLInputElement
-  const files = Array.from(input.files || [])
-  const errKey = `artikel.${index}.${key}`
-  const label = key === 'file_artikel' ? 'File Artikel' : 'File Proposal'
-  if (files.length > max) {
-    stepErrors[errKey] = `Maksimal ${max} file.`
-    input.value = ''
-    return
-  }
-  for (const f of files) {
-    const err = validateFile(f, kind, label)
-    if (err) {
-      stepErrors[errKey] = err
-      input.value = ''
-      return
-    }
-  }
-  stepErrors[errKey] = ''
-  item[key] = files
-}
-
-function onArtikelSingle(e: Event, index: number, key: 'bukti_bayar', kind: 'pdf' | 'any') {
-  const item = form.artikel[index]
-  if (!item) return
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0] || null
-  if (!file) {
-    item[key] = null
-    return
-  }
-  const err = validateFile(file, kind, 'Bukti Bayar')
-  if (err) {
-    stepErrors[`artikel.${index}.${key}`] = err
-    input.value = ''
-    return
-  }
-  stepErrors[`artikel.${index}.${key}`] = ''
-  item[key] = file
-}
-
-function onSingle(e: Event, key: string, kind: 'pdf' | 'any') {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0] || null
-  if (!file) {
-    ;(form as any)[key] = null
-    return
-  }
-  const lbl = key.replace(/_/g, ' ')
-  const err = validateFile(file, kind, lbl.charAt(0).toUpperCase() + lbl.slice(1))
-  if (err) {
-    stepErrors[key] = err
-    input.value = ''
-    return
-  }
-  stepErrors[key] = ''
-  ;(form as any)[key] = file
-}
-
 // ── Validation ──
 function clearStepErrors() {
   Object.keys(stepErrors).forEach((k) => delete stepErrors[k])
   submitError.value = ''
+}
+
+function clearSectionErrors(section: SectionKey) {
+  Object.keys(stepErrors)
+    .filter((k) => k === section || k.startsWith(`${section}.`))
+    .forEach((k) => delete stepErrors[k])
 }
 
 function validateDataDiri(): boolean {
@@ -595,55 +501,57 @@ function validateDataDiri(): boolean {
   if (!form.no_whatsapp.trim()) { stepErrors.no_whatsapp = 'Wajib diisi.'; ok = false }
   return ok
 }
-function validateArtikel(): boolean {
+
+function validateSection(section: SectionKey): boolean {
+  const meta = SECTIONS[section]
+  const rows = form[section] as Record<string, any>[]
   let ok = true
-  if (form.artikel.length === 0) {
-    stepErrors.artikel = 'Minimal satu artikel / jurnal wajib diisi.'
+
+  if (meta.required && rows.length === 0) {
+    stepErrors[section] = `Minimal satu ${meta.label.toLowerCase()} wajib diisi.`
     return false
   }
-  if (form.artikel.length > limits.maxArtikel) {
-    stepErrors.artikel = `Maksimal ${limits.maxArtikel} artikel per pengajuan.`
+  if (rows.length > limits.maxArtikel) {
+    stepErrors[section] = `Maksimal ${limits.maxArtikel} ${meta.label.toLowerCase()} per pengajuan.`
     return false
   }
   if (totalFilesCount.value > limits.maxTotalFiles) {
-    stepErrors.artikel = `Total berkas ${totalFilesCount.value} melebihi batas server (${limits.maxTotalFiles}). Kurangi jumlah file per artikel.`
+    stepErrors[section] = `Total berkas ${totalFilesCount.value} melebihi batas server (${limits.maxTotalFiles}). Kurangi jumlah file.`
     return false
   }
-  form.artikel.forEach((item, i) => {
-    if (!item.judul.trim()) { stepErrors[`artikel.${i}.judul`] = 'Wajib diisi.'; ok = false }
-    if (!item.url.trim()) { stepErrors[`artikel.${i}.url`] = 'Wajib diisi.'; ok = false }
-    if (item.kategori_jurnal_id === '' && !item.kategori_jurnal_new.trim()) {
-      stepErrors[`artikel.${i}.kategori_jurnal_id`] = 'Wajib dipilih atau diisi.'
-      ok = false
+
+  rows.forEach((row, i) => {
+    for (const f of FIELDS[section]) {
+      if (f.type === 'text' || f.type === 'url') {
+        if (f.required && !String(row[f.key] ?? '').trim()) {
+          stepErrors[`${section}.${i}.${f.key}`] = 'Wajib diisi.'
+          ok = false
+        }
+      } else if (f.type === 'chip') {
+        if (meta.required && row[f.key] === '' && !String(row[`${f.tax}_new`] ?? '').trim()) {
+          stepErrors[`${section}.${i}.${f.key}`] = 'Wajib dipilih atau diisi.'
+          ok = false
+        }
+      } else if (f.type === 'file') {
+        const v = row[f.key]
+        const count = Array.isArray(v) ? v.length : (v ? 1 : 0)
+        if (f.required && count === 0) {
+          stepErrors[`${section}.${i}.${f.key}`] = 'Wajib diunggah.'
+          ok = false
+        }
+      }
     }
-    if (item.file_artikel.length === 0) { stepErrors[`artikel.${i}.file_artikel`] = 'Wajib diunggah.'; ok = false }
-    if (item.file_proposal_artikel.length === 0) { stepErrors[`artikel.${i}.file_proposal_artikel`] = 'Wajib diunggah.'; ok = false }
   })
-  return ok
-}
-function validateBuku(): boolean {
-  let ok = true
-  if (!form.judul_buku.trim()) { stepErrors.judul_buku = 'Wajib diisi.'; ok = false }
-  if (!form.url_buku.trim()) { stepErrors.url_buku = 'Wajib diisi.'; ok = false }
-  if (form.kategori_buku_id === '' && !form.kategori_buku_new.trim()) { stepErrors.kategori_buku_id = 'Wajib dipilih atau diisi.'; ok = false }
-  if (!form.cover_depan_buku) { stepErrors.cover_depan_buku = 'Wajib diunggah.'; ok = false }
-  if (!form.halaman_isbn) { stepErrors.halaman_isbn = 'Wajib diunggah.'; ok = false }
-  return ok
-}
-function validateHaki(): boolean {
-  let ok = true
-  if (!form.judul_haki.trim()) { stepErrors.judul_haki = 'Wajib diisi.'; ok = false }
-  if (!form.nomor_dokumen_haki.trim()) { stepErrors.nomor_dokumen_haki = 'Wajib diisi.'; ok = false }
-  if (form.kategori_haki_id === '' && !form.kategori_haki_new.trim()) { stepErrors.kategori_haki_id = 'Wajib dipilih atau diisi.'; ok = false }
-  if (!form.sertifikat_haki) { stepErrors.sertifikat_haki = 'Wajib diunggah.'; ok = false }
+
   return ok
 }
 
 function validateStep(s: number): boolean {
   if (s === 0) return validateDataDiri()
-  if (s === 1) return validateArtikel()
-  if (s === 2) return validateBuku()
-  if (s === 3) return validateHaki()
+  if (s === 1) return validateSection('artikel')
+  if (s === 2) return validateSection('buku')
+  if (s === 3) return validateSection('haki')
+  if (s === 4) return validateSection('seminar')
   return true
 }
 
@@ -657,11 +565,44 @@ function prevStep() {
   if (step.value > 0) step.value--
 }
 
+// ── Review: baris tampilan per seksi ──
+function reviewRows(section: SectionKey, row: Record<string, any>): Array<{ label: string; value: string }> {
+  const out: Array<{ label: string; value: string }> = []
+  for (const f of FIELDS[section]) {
+    if (f.type === 'text' || f.type === 'url') {
+      out.push({ label: f.label, value: String(row[f.key] ?? '') || '—' })
+    } else if (f.type === 'chip') {
+      const manual = String(row[`${f.tax}_new`] ?? '')
+      out.push({ label: f.label, value: manual || catName(f.tax || '', row[f.key]) })
+    } else if (f.type === 'file') {
+      const v = row[f.key]
+      const names = Array.isArray(v) ? v.map((x: File) => x.name).join(', ') : (v ? v.name : '')
+      if (f.required || names) out.push({ label: f.label, value: names || '—' })
+    }
+  }
+  return out
+}
+
+const reviewSections = computed(() =>
+  SECTION_KEYS.map((key) => ({
+    key,
+    label: SECTIONS[key].label,
+    title: SECTIONS[key].title,
+    rows: (form[key] as Record<string, any>[]).map((row) => reviewRows(key, row)),
+  })),
+)
+
 // ── Submit ──
 async function submit() {
   if (submitting.value) return
   clearStepErrors()
-  const checks = [validateDataDiri(), validateArtikel(), validateBuku(), validateHaki()]
+  const checks = [
+    validateDataDiri(),
+    validateSection('artikel'),
+    validateSection('buku'),
+    validateSection('haki'),
+    validateSection('seminar'),
+  ]
   const firstFail = checks.findIndex((ok) => !ok)
   if (firstFail !== -1) {
     step.value = firstFail
@@ -671,56 +612,33 @@ async function submit() {
 
   try {
     const fd = new FormData()
-    const textKeys = [
-      'nama_dosen', 'no_whatsapp',
-      'judul_buku', 'url_buku',
-      'judul_haki', 'nomor_dokumen_haki', 'penyelenggara_seminar', 'judul_paper_seminar',
-    ]
-    for (const k of textKeys) {
-      const v = (form as any)[k]
-      if (v !== undefined && v !== null && v !== '') fd.append(k, String(v))
-    }
+    fd.append('nama_dosen', form.nama_dosen.trim())
+    fd.append('no_whatsapp', form.no_whatsapp.trim())
 
-    // ── Artikel / Jurnal: array multi-baris + file per baris ──
-    form.artikel.forEach((item, i) => {
-      fd.append(`artikel[${i}][judul]`, item.judul.trim())
-      fd.append(`artikel[${i}][url]`, item.url.trim())
-      if (item.kategori_jurnal_id !== '') fd.append(`artikel[${i}][kategori_jurnal_id]`, String(item.kategori_jurnal_id))
-      if (item.kategori_jurnal_new.trim()) fd.append(`artikel[${i}][kategori_jurnal_new]`, item.kategori_jurnal_new.trim())
-      for (const f of item.file_artikel) fd.append(`artikel_files[${i}][artikel][]`, f, f.name)
-      for (const f of item.file_proposal_artikel) fd.append(`artikel_files[${i}][proposal][]`, f, f.name)
-      if (item.bukti_bayar) fd.append(`artikel_files[${i}][bukti]`, item.bukti_bayar, item.bukti_bayar.name)
-    })
-
-    const termIds: Record<string, string> = {
-      kategori_buku_id: String(form.kategori_buku_id ?? ''),
-      kategori_haki_id: String(form.kategori_haki_id ?? ''),
-      kategori_seminar_id: String(form.kategori_seminar_id ?? ''),
-    }
-    for (const k of Object.keys(termIds)) {
-      if (termIds[k] && termIds[k] !== '') fd.append(k, termIds[k])
-    }
-    // Nama kategori baru (diketik manual) → backend membuat term-nya.
-    const newCats: Record<string, string> = {
-      kategori_buku_new: form.kategori_buku_new,
-      kategori_haki_new: form.kategori_haki_new,
-      kategori_seminar_new: form.kategori_seminar_new,
-    }
-    for (const k of Object.keys(newCats)) {
-      if (newCats[k].trim()) fd.append(k, newCats[k].trim())
-    }
-    const singleFiles: Record<string, File | null> = {
-      cover_depan_buku: form.cover_depan_buku,
-      halaman_isbn: form.halaman_isbn,
-      bukti_bayar_buku: form.bukti_bayar_buku,
-      sertifikat_haki: form.sertifikat_haki,
-      bukti_bayar_haki: form.bukti_bayar_haki,
-      sertifikat_pemateri: form.sertifikat_pemateri,
-      dokumentasi_seminar: form.dokumentasi_seminar,
-    }
-    for (const k of Object.keys(singleFiles)) {
-      const f = singleFiles[k]
-      if (f) fd.append(k, f, f.name)
+    // ── Baris per seksi + berkas per baris ──
+    for (const section of SECTION_KEYS) {
+      ;(form[section] as Record<string, any>[]).forEach((row, i) => {
+        for (const f of FIELDS[section]) {
+          if (f.type === 'text' || f.type === 'url') {
+            fd.append(`${section}[${i}][${f.key}]`, String(row[f.key] ?? '').trim())
+          } else if (f.type === 'chip') {
+            const tax = f.tax || ''
+            if (row[f.key] !== '') fd.append(`${section}[${i}][${tax}_id]`, String(row[f.key]))
+            const manual = String(row[`${tax}_new`] ?? '').trim()
+            if (manual) fd.append(`${section}[${i}][${tax}_new]`, manual)
+          } else if (f.type === 'file') {
+            const slot = f.slot || f.key
+            const v = row[f.key]
+            if (f.multiple) {
+              for (const file of (v || []) as File[]) {
+                fd.append(`${section}_files[${i}][${slot}][]`, file, file.name)
+              }
+            } else if (v) {
+              fd.append(`${section}_files[${i}][${slot}]`, v as File, (v as File).name)
+            }
+          }
+        }
+      })
     }
 
     const res = await fetch(`${base}/lp2m/v1/reward-jurnal`, { method: 'POST', body: fd })
@@ -731,11 +649,11 @@ async function submit() {
     } else {
       if (data.errors && typeof data.errors === 'object') {
         Object.keys(data.errors).forEach((k) => { stepErrors[k] = data.errors[k] })
-        // Error dari server pada baris artikel → kembali ke langkah Artikel/Jurnal.
-        const artikelKey = Object.keys(data.errors).find((k) => k.startsWith('artikel'))
-        if (artikelKey) {
-          step.value = 1
-          stepErrors.artikel = data.message || 'Periksa kembali data artikel / jurnal.'
+        // Error pada baris seksi → kembali ke langkah seksi tersebut.
+        const failedSection = SECTION_KEYS.find((s) => Object.keys(data.errors).some((k) => k === s || k.startsWith(`${s}.`)))
+        if (failedSection) {
+          step.value = SECTION_KEYS.indexOf(failedSection) + 1
+          stepErrors[failedSection] = data.message || `Periksa kembali data ${SECTIONS[failedSection].label}.`
         }
       }
       submitError.value = data.message || 'Pengajuan gagal dikirim. Periksa kembali data Anda.'
@@ -748,19 +666,12 @@ async function submit() {
 }
 
 function resetAll() {
-  Object.assign(form, {
-    nama_dosen: '', no_whatsapp: '',
-    artikel: [blankArtikel()],
-    judul_buku: '', url_buku: '', kategori_buku_id: '',
-    kategori_buku_new: '',
-    judul_haki: '', nomor_dokumen_haki: '', kategori_haki_id: '',
-    kategori_haki_new: '',
-    penyelenggara_seminar: '', judul_paper_seminar: '', kategori_seminar_id: '',
-    kategori_seminar_new: '',
-    cover_depan_buku: null, halaman_isbn: null,
-    bukti_bayar_buku: null, sertifikat_haki: null, bukti_bayar_haki: null,
-    sertifikat_pemateri: null, dokumentasi_seminar: null,
-  })
+  form.nama_dosen = ''
+  form.no_whatsapp = ''
+  form.artikel = [blankRow('artikel')]
+  form.buku = [blankRow('buku')]
+  form.haki = [blankRow('haki')]
+  form.seminar = []
   step.value = 0
   success.value = false
   clearStepErrors()
@@ -861,49 +772,10 @@ function resetAll() {
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 620px) { .form-grid { grid-template-columns: 1fr; } }
 
-/* ── Repeater artikel ── */
-.rw-item {
-  border: 1px solid var(--paper-2, #e8ecdd);
-  border-radius: 8px;
-  background: #fff;
-  padding: 16px 16px 4px;
-  margin-bottom: 14px;
-}
-.rw-item-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--paper-2, #e8ecdd);
-  color: var(--green-800);
-  font-size: 0.82rem;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-.rw-item-remove {
-  border: 1px solid #e6c3b8;
-  background: #fdf1ee;
-  color: var(--rust, #9b4224);
-  border-radius: 6px;
-  padding: 4px 10px;
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.rw-item-remove:hover { background: #f8e2da; }
-.rw-add-item { margin-top: 4px; }
 .rw-item-hint {
   margin: 8px 0 0;
   font-size: 0.75rem;
   color: var(--ink-soft);
-}
-.rw-chip-new {
-  margin: 8px 0 0;
-  font-size: 0.78rem;
-  color: var(--green-700, #2f7a52);
 }
 
 .rw-error {
@@ -926,7 +798,7 @@ function resetAll() {
 .rw-review dt { flex: 0 0 160px; font-weight: 600; color: var(--green-800); }
 .rw-review dd { margin: 0; color: var(--ink); word-break: break-word; }
 
-/* Baris artikel pada langkah review (repeater). */
+/* Blok per baris pada langkah review. */
 .rw-review-item {
   display: block;
   margin: 8px 0;
