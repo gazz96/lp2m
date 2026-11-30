@@ -68,13 +68,26 @@ const inputAttrs = computed(() => {
 
 const inputRef = ref<HTMLInputElement | null>(null)
 
-const fileNames = computed(() => {
+/**
+ * Nama berkas terpilih. Disimpan di ref dan diperbarui saat `change` — `files`
+ * milik input TIDAK reaktif, jadi computed atas `inputRef.files` akan basi
+ * (nama berkas sudah terpilih tapi label masih "Belum ada file dipilih").
+ */
+const selectedNames = ref<string[]>([])
+
+const fileNames = computed(() => selectedNames.value)
+
+function syncNames() {
   const files = inputRef.value?.files
-  return files ? Array.from(files).map((f) => f.name) : []
-})
+  selectedNames.value = files ? Array.from(files).map((f) => f.name) : []
+}
 
 function onChange(e: Event) {
+  syncNames()
   emit('change', e)
+  // Parent bisa menolak berkas lalu mengosongkan `input.value` (validasi ukuran/
+  // tipe) — sinkronkan lagi setelah handler parent selesai agar label tidak basi.
+  requestAnimationFrame(syncNames)
 }
 
 function trigger() {

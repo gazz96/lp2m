@@ -37,9 +37,32 @@
 
           <!-- Bagian per jenis (hanya yang relevan tampil) -->
           <div v-if="post.jenis_reward === 'artikel'" class="postbox">
-            <div class="postbox-header"><h2>Artikel / Jurnal</h2></div>
+            <div class="postbox-header">
+              <h2>Artikel / Jurnal<span v-if="artikelItems.length > 1"> · {{ artikelItems.length }} artikel</span></h2>
+            </div>
             <div class="inside">
-              <table class="form-table" style="width:100%">
+              <div v-for="(item, i) in artikelItems" :key="`artikel-${i}`" class="artikel-card">
+                <div class="artikel-card__head">Artikel {{ i + 1 }}</div>
+                <table class="form-table" style="width:100%">
+                  <tr><th style="width:200px">Judul Artikel</th><td>{{ item.judul || '—' }}</td></tr>
+                  <tr>
+                    <th>URL Artikel</th>
+                    <td>
+                      <template v-for="l in linkOut(item.url)" :key="l.url">
+                        <a :href="l.url" target="_blank" rel="noopener" style="color:#2271b1;font-size:12px;word-break:break-all">{{ shortenUrl(l.url) }}</a>
+                      </template>
+                      <span v-if="!item.url">—</span>
+                    </td>
+                  </tr>
+                  <tr><th>Kategori Jurnal</th><td>{{ item.kategori_jurnal_name || '—' }}</td></tr>
+                  <tr><th>File Artikel</th><td><span v-html="fileLinks(item.file_artikel)"></span></td></tr>
+                  <tr><th>File Proposal</th><td><span v-html="fileLinks(item.file_proposal_artikel)"></span></td></tr>
+                  <tr><th>Bukti Bayar</th><td><span v-html="fileLinks(item.bukti_bayar)"></span></td></tr>
+                </table>
+              </div>
+
+              <!-- Fallback data lama (bila field artikel_items tidak tersedia) -->
+              <table v-if="!artikelItems.length" class="form-table" style="width:100%">
                 <tr><th style="width:200px">Judul Artikel</th><td>{{ post.judul_artikel || '—' }}</td></tr>
                 <tr><th>URL Artikel</th><td><template v-for="l in linkOut(post.url_artikel)" :key="l.url"><a :href="l.url" target="_blank" rel="noopener" style="color:#2271b1;font-size:12px;word-break:break-all">{{ shortenUrl(l.url) }}</a></template><span v-if="!post.url_artikel">—</span></td></tr>
                 <tr><th>Kategori Jurnal</th><td>{{ termsLabel(post.kategori_jurnal_names) }}</td></tr>
@@ -195,6 +218,35 @@ function termsLabel(v: unknown): string {
   return v.join(', ')
 }
 
+/**
+ * Daftar artikel/jurnal (multi-baris) dari REST `artikel_items`.
+ * Data lama (satu artikel) otomatis dibungkus backend menjadi satu baris;
+ * bila field tidak tersedia, template memakai fallback meta datar.
+ */
+interface ArtikelItemRest {
+  judul: string
+  url: string
+  kategori_jurnal_id: number
+  kategori_jurnal_name: string
+  file_artikel: string[]
+  file_proposal_artikel: string[]
+  bukti_bayar: string[]
+}
+
+const artikelItems = computed<ArtikelItemRest[]>(() => {
+  const raw = post.value?.artikel_items
+  if (!Array.isArray(raw)) return []
+  return raw.map((r: any) => ({
+    judul: String(r?.judul || ''),
+    url: String(r?.url || ''),
+    kategori_jurnal_id: Number(r?.kategori_jurnal_id || 0),
+    kategori_jurnal_name: String(r?.kategori_jurnal_name || ''),
+    file_artikel: Array.isArray(r?.file_artikel) ? r.file_artikel : [],
+    file_proposal_artikel: Array.isArray(r?.file_proposal_artikel) ? r.file_proposal_artikel : [],
+    bukti_bayar: Array.isArray(r?.bukti_bayar) ? r.bukti_bayar : [],
+  }))
+})
+
 /** Render daftar file sebagai tautan unduh (attachment URL array dari REST). */
 function fileLinks(v: unknown): string {
   if (!Array.isArray(v) || !v.length) return '—'
@@ -211,7 +263,7 @@ async function load() {
   try {
     const fields = [
       'id,date,title,jenis_reward,nama_dosen,no_whatsapp,reg_no,alur_status',
-      'judul_artikel,url_artikel,file_artikel,file_proposal_artikel,bukti_bayar',
+      'artikel_items,judul_artikel,url_artikel,file_artikel,file_proposal_artikel,bukti_bayar',
       'judul_buku,url_buku,cover_depan_buku,halaman_isbn,bukti_bayar_buku',
       'judul_haki,nomor_dokumen_haki,sertifikat_haki,bukti_bayar_haki',
       'penyelenggara_seminar,judul_paper_seminar,sertifikat_pemateri,dokumentasi_seminar',
@@ -252,6 +304,14 @@ onMounted(load)
 .postbox .form-table{margin:0}
 .postbox .form-table th{font-weight:600;vertical-align:top;padding:10px 12px 10px 0;font-size:13px;color:#1d2327}
 .postbox .form-table td{padding:10px 0;font-size:13px;color:#2c3338}
+
+/* Kartu per artikel (repeater) */
+.artikel-card{border:1px solid #e2e4e7;border-radius:4px;background:#fff;margin:10px 0}
+.artikel-card:first-child{margin-top:6px}
+.artikel-card__head{padding:6px 12px;background:#f6f7f7;border-bottom:1px solid #e2e4e7;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#2271b1}
+.artikel-card .form-table{margin:0}
+.artikel-card .form-table th{padding-left:12px}
+.artikel-card .form-table td{padding-right:12px}
 
 .wp-detail-group{border-bottom:1px solid #e0e0e0}
 .wp-detail-group__title{display:flex;align-items:center;padding:12px 16px;font-size:13px;font-weight:500;color:var(--wp-text);cursor:pointer;user-select:none;list-style:none}
